@@ -28,8 +28,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install yfinance pandas Pillow requests python-telegram-bot python-dotenv pytz numpy
-          pip install pandas-ta --no-deps
-          pip install pandas-ta
+          pip install git+https://github.com/twopirllc/pandas-ta.git@development
 
       - name: 📁 Crear directorio outputs
         run: mkdir -p outputs
