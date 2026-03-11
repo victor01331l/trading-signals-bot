@@ -2,18 +2,11 @@ name: Trading Signals Bot 🚀
 
 on:
   schedule:
-    # ─── Horarios de publicación (UTC) ───────────────────────────
-    # Lunes a Viernes:
-    #   07:00 UTC (señales de apertura europea)
-    #   13:00 UTC (señales de apertura americana)
-    #   18:00 UTC (cierre europeo + análisis)
     - cron: '0 7 * * 1-5'
     - cron: '0 13 * * 1-5'
     - cron: '0 18 * * 1-5'
-    # Sábado-Domingo (solo cripto, 24/7):
     - cron: '0 10 * * 0,6'
 
-  # Permite ejecución manual desde la interfaz de GitHub
   workflow_dispatch:
 
 jobs:
@@ -22,28 +15,25 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      # ── 1. Checkout del repositorio ──────────────────────────
       - name: 📥 Checkout código
         uses: actions/checkout@v4
 
-      # ── 2. Python 3.11 ────────────────────────────────────────
       - name: 🐍 Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
-      # ── 3. Instalar dependencias ──────────────────────────────
       - name: 📦 Instalar dependencias
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install yfinance pandas Pillow requests python-telegram-bot python-dotenv pytz numpy
+          pip install pandas-ta --no-deps
+          pip install pandas-ta
 
-      # ── 4. Crear carpeta de salidas ───────────────────────────
       - name: 📁 Crear directorio outputs
         run: mkdir -p outputs
 
-      # ── 5. Ejecutar el bot ────────────────────────────────────
       - name: ⚡ Ejecutar Trading Signals Bot
         env:
           GROQ_API_KEY:          ${{ secrets.GROQ_API_KEY }}
@@ -57,7 +47,6 @@ jobs:
           UNSPLASH_ACCESS_KEY:   ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: python main.py
 
-      # ── 6. Guardar imágenes generadas (artefacto) ─────────────
       - name: 💾 Guardar imágenes (30 días)
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,7 +55,6 @@ jobs:
           path: outputs/
           retention-days: 30
 
-      # ── 7. Guardar log ────────────────────────────────────────
       - name: 📋 Guardar log
         if: always()
         uses: actions/upload-artifact@v4
