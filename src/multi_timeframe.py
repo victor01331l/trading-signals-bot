@@ -12,7 +12,7 @@ Estructura:
 
 import logging
 import pandas as pd
-import pandas_ta as ta
+# pandas_ta removido — indicadores calculados en data_fetcher.py con librería ta
 from dataclasses import dataclass, field
 from src.data_fetcher import fetch_asset_data, add_indicators
 
