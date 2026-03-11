@@ -84,16 +84,12 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
     row  = df.iloc[-1]
     prev = df.iloc[-2] if len(df) > 2 else row
 
-    def col(prefix):
-        return next((c for c in df.columns if c.startswith(prefix)), None)
-
     close = row["close"]
     score = 0
 
     # ── 1. RSI (peso: ±3) ─────────────────────────────────────
-    rsi_c = col("RSI_")
-    if rsi_c:
-        rsi = row[rsi_c]
+    if "RSI_14" in df.columns:
+        rsi = row["RSI_14"]
         result.rsi = round(rsi, 1)
         if rsi <= 25:
             score += 3
@@ -115,10 +111,9 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
             result.reasons.append(f"RSI zona alta ({rsi:.0f})")
 
     # ── 2. MACD histograma cruce (peso: ±3) ───────────────────
-    macdh_c = col("MACDh_")
-    if macdh_c:
-        macdh      = row[macdh_c]
-        prev_macdh = prev[macdh_c]
+    if "MACDh_12_26_9" in df.columns:
+        macdh      = row["MACDh_12_26_9"]
+        prev_macdh = prev["MACDh_12_26_9"]
         result.macd_hist = round(macdh, 4)
 
         if macdh > 0 and prev_macdh <= 0:
@@ -135,9 +130,9 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
             result.reasons.append("Histograma MACD cayendo (bajista)")
 
     # ── 3. Alineación de EMAs (peso: ±3) ──────────────────────
-    ema9  = row.get(col("EMA_9")  or "")  if col("EMA_9")  else None
-    ema21 = row.get(col("EMA_21") or "") if col("EMA_21") else None
-    ema50 = row.get(col("EMA_50") or "") if col("EMA_50") else None
+    ema9  = row.get("EMA_9")  if "EMA_9"  in df.columns else None
+    ema21 = row.get("EMA_21") if "EMA_21" in df.columns else None
+    ema50 = row.get("EMA_50") if "EMA_50" in df.columns else None
 
     ema_score = 0
     if ema9 and ema21:
@@ -169,14 +164,11 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
     score += ema_score
 
     # ── 4. Bandas de Bollinger (peso: ±2) ─────────────────────
-    bbl_c = col("BBL_")
-    bbm_c = col("BBM_")
-    bbu_c = col("BBU_")
-
-    if bbl_c and bbu_c:
-        bbl = row[bbl_c]
-        bbu = row[bbu_c]
-        bbm = row[bbm_c] if bbm_c else (bbl + bbu) / 2
+    if "BBL_20" in df.columns and "BBU_20" in df.columns:
+        bbl = row["BBL_20"]
+        bbu = row["BBU_20"]
+        bbm = row["BBM_20"] if "BBM_20" in df.columns else (bbl + bbu) / 2
+    if "BBL_20" in df.columns and "BBU_20" in df.columns:
 
         if close < bbl * 0.998:
             score += 2
@@ -199,9 +191,8 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
             result.bb_position = "MIDDLE_LOW"
 
     # ── 5. ADX — fuerza de tendencia (peso: contexto) ─────────
-    adx_c = col("ADX_")
-    if adx_c:
-        adx = row[adx_c]
+    if "ADX_14" in df.columns:
+        adx = row["ADX_14"]
         result.trend_strength = round(adx, 1)
         if adx > 35:
             result.reasons.append(f"Tendencia muy fuerte ADX={adx:.0f}")
@@ -213,11 +204,9 @@ def _analyze_single_tf(df: pd.DataFrame, tf_label: str) -> TimeframeSignal:
             result.reasons.append(f"⚠️ ADX bajo ({adx:.0f}) — mercado sin tendencia")
 
     # ── 6. Stocástico (peso: ±1) ──────────────────────────────
-    stk_c = col("STOCHk_")
-    std_c = col("STOCHd_")
-    if stk_c and std_c:
-        stk = row[stk_c]
-        std = row[std_c]
+    if "STOCHk_14" in df.columns and "STOCHd_14" in df.columns:
+        stk = row["STOCHk_14"]
+        std = row["STOCHd_14"]
         if stk < 20 and stk > std:
             score += 1
             result.reasons.append(f"Estocástico saliendo de sobreventa")
@@ -268,13 +257,7 @@ def _fetch_and_analyze(symbol: str, period: str, interval: str, tf_label: str) -
 
 
 def _add_adx_stoch(df: pd.DataFrame) -> pd.DataFrame:
-    """Añade ADX y Estocástico que no incluye add_indicators por defecto."""
-    try:
-        df.ta.adx(length=14, append=True)
-        df.ta.stoch(k=14, d=3, smooth_k=3, append=True)
-        df.dropna(inplace=True)
-    except Exception:
-        pass
+    """No-op: ADX y Stoch ya los agrega add_indicators con librería ta."""
     return df
 
 
@@ -421,13 +404,10 @@ def _calculate_levels(df: pd.DataFrame, direction: str) -> dict:
     row   = df.iloc[-1]
     entry = row["close"]
 
-    atr_col = next((c for c in df.columns if c.startswith("ATRr_") or c.startswith("ATR_")), None)
-    if atr_col:
-        atr = row[atr_col]
+    if "ATR_14" in df.columns:
+        atr = row["ATR_14"]
     else:
-        # Fallback: ATR manual
-        df2 = df.copy()
-        high_low = df2["high"] - df2["low"]
+        high_low = df["high"] - df["low"]
         atr = high_low.tail(14).mean()
 
     # Multiplicadores ATR profesionales
