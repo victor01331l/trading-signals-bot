@@ -1,0 +1,65 @@
+name: Trading Signals Bot 🚀
+
+on:
+  schedule:
+    - cron: '0 7 * * 1-5'
+    - cron: '0 13 * * 1-5'
+    - cron: '0 18 * * 1-5'
+    - cron: '0 10 * * 0,6'
+  workflow_dispatch:
+
+jobs:
+  publish-signals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: 📥 Checkout código
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: 📦 Instalar dependencias
+        run: pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: ⏱️ Espera aleatoria (simula horario humano)
+        run: |
+          DELAY=$((RANDOM % 1800))
+          echo "Esperando ${DELAY} segundos antes de publicar..."
+          sleep $DELAY
+
+      - name: 📁 Crear directorio outputs
+        run: mkdir -p outputs
+
+      - name: ⚡ Ejecutar Trading Signals Bot
+        env:
+          GROQ_API_KEY:          ${{ secrets.GROQ_API_KEY }}
+          BRAND_NAME:            ${{ secrets.BRAND_NAME }}
+          BRAND_TELEGRAM:        ${{ secrets.BRAND_TELEGRAM }}
+          FACEBOOK_PAGE_TOKEN:   ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID:      ${{ secrets.FACEBOOK_PAGE_ID }}
+          TELEGRAM_BOT_TOKEN:    ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_FREE_CHANNEL: ${{ secrets.TELEGRAM_FREE_CHANNEL }}
+          TELEGRAM_VIP_CHANNEL:  ${{ secrets.TELEGRAM_VIP_CHANNEL }}
+          UNSPLASH_ACCESS_KEY:   ${{ secrets.UNSPLASH_ACCESS_KEY }}
+        run: python main.py
+
+      - name: 💾 Guardar imágenes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-images-${{ github.run_id }}
+          path: outputs/
+          retention-days: 30
+
+      - name: 📋 Guardar log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trading-log-${{ github.run_id }}
+          path: trading_signals.log
+          retention-days: 7
