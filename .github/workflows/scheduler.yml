@@ -6,7 +6,6 @@ on:
     - cron: '0 13 * * 1-5'
     - cron: '0 18 * * 1-5'
     - cron: '0 10 * * 0,6'
-
   workflow_dispatch:
 
 jobs:
@@ -21,14 +20,11 @@ jobs:
       - name: 🐍 Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
           cache: 'pip'
 
       - name: 📦 Instalar dependencias
-        run: |
-          pip install --upgrade pip
-          pip install yfinance pandas Pillow requests python-telegram-bot python-dotenv pytz numpy
-          pip install git+https://github.com/twopirllc/pandas-ta.git@development
+        run: pip install --upgrade pip && pip install -r requirements.txt
 
       - name: 📁 Crear directorio outputs
         run: mkdir -p outputs
